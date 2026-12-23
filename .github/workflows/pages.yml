@@ -12,6 +12,10 @@ on:
         description: "Publish even if there is no new hour"
         type: boolean
         default: false
+      save:
+        description: "Commit history now instead of once a day"
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
@@ -52,7 +56,7 @@ jobs:
       - name: Save history (first run of each UTC day)
         if: steps.market.outputs.open == 'true'
         run: |
-          if [ "$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd -- history)" = "$(date -u +%F)" ]; then echo "already saved today"; exit 0; fi
+          if [ "${{ inputs.save }}" != "true" ] && [ "$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd -- history)" = "$(date -u +%F)" ]; then echo "already saved today"; exit 0; fi
           git add history
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
           git config user.name "github-actions[bot]"
