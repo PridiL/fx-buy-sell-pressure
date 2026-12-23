@@ -44,7 +44,7 @@ for s in ALL:
         e = t // HOUR * HOUR + HOUR
         if e <= first or e > now: continue
         a = agg.setdefault(e, [0, 0, 0, 0, 0.0])
-        a[0 if c > p else 1 if c < p else 2] += int(v); a[3] += 1; a[4] = c
+        a[0 if c > p else 1 if c < p else 2] += int(v); a[3] += 1; a[4] = float(c)
     for e, a in agg.items():
         old = hours[s].get(e)
         if old is None or a[3] > old[3]:
