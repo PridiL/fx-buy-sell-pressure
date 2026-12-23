@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Buy / Sell Pressure</title>
+<style>
+:root{color-scheme:light;--plane:#f9f9f7;--card:#fcfcfb;--ink:#0b0b0b;--ink2:#52514e;--grid:#e4e3dd;--axis:#a5a49c;--chip:#efeee9;--buy:#1a6fc0;--sell:#c93468;--flat:#77756f;--buyt:#1a6fc0;--sellt:#b92c5c}
+:root[data-theme=dark]{color-scheme:dark;--plane:#0d0d0d;--card:#1a1a19;--ink:#fff;--ink2:#c3c2b7;--grid:#30302d;--axis:#6b6a64;--chip:#282826;--flat:#5b5a55;--buyt:#6db1f5;--sellt:#ff86ac}
+*{box-sizing:border-box}body{font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--plane);max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0;letter-spacing:-.02em}button,select{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:2px solid var(--buyt);outline-offset:2px}
+.sub{color:var(--ink2);margin:2px 0 14px;font-size:.86rem}.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;gap:3px;padding:3px;background:var(--chip);border-radius:9px}.seg button{border:0;background:none;border-radius:6px;padding:5px 12px;font-weight:600;font-size:.82rem;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}#tf button[aria-pressed=true]{background:var(--buy);color:#fff}
+select{background:var(--chip);border:0;border-radius:7px;padding:7px 8px;font-size:.82rem}.r{margin-left:auto}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}.card{background:var(--card);border:1px solid var(--grid);border-radius:12px;padding:14px;min-width:0}
+h2{font-size:.95rem;margin:0 0 8px}h2 small{font-weight:400;color:var(--ink2)}
+.c{display:grid;grid-template-columns:42px 1fr 34px;gap:8px;align-items:center;width:100%;border:0;background:none;padding:2px 4px;border-radius:6px;text-align:left;font-variant-numeric:tabular-nums}.c:hover,.c[aria-pressed=true]{background:var(--chip)}.c b{font-weight:650}.c span:last-child{text-align:right}
+.ax{position:relative;height:14px}.ax:before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--axis)}.ax i{position:absolute;top:0;height:14px}
+.st{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0}.st dt{color:var(--ink2)}.st dd{margin:0}.st button{border:0;background:var(--chip);border-radius:6px;padding:2px 8px;margin:0 5px 4px 0;font-weight:600;font-size:.82rem}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-variant-numeric:tabular-nums}th{text-align:left;font-weight:600;font-size:.78rem;color:var(--ink2);padding:6px;border-bottom:1px solid var(--axis)}td{padding:4px 6px;border-bottom:1px solid var(--grid);white-space:nowrap}.n{text-align:right}
+tr.m{cursor:pointer}tr.m:hover td,tr.m.o td{background:var(--chip)}td .sy{border:0;background:none;font-weight:650;padding:0}
+.b{display:flex;height:24px;line-height:24px;color:#fff;font-size:.8rem;font-weight:600;background:var(--flat)}.b span{padding:0 6px;overflow:hidden}.b .f{flex:1;padding:0}.B{background:var(--buy)}.S{background:var(--sell);text-align:right}.thin .b{height:14px;line-height:14px;font-size:.7rem}
+.k{position:relative;height:18px}.k:before{content:"";position:absolute;left:0;right:0;top:8px;height:2px;background:var(--grid)}.k:after{content:"";position:absolute;left:50%;top:4px;width:1px;height:10px;background:var(--axis)}.k i{position:absolute;border-radius:50%;transform:translate(-50%,-50%);top:9px;z-index:1}
+.t{display:inline-block;font-size:.74rem;font-weight:600;border:1px solid var(--axis);border-radius:5px;padding:0 6px;margin-right:4px}.t.ub{color:var(--buyt);border-color:var(--buyt)}.t.us{color:var(--sellt);border-color:var(--sellt)}
+.up{color:var(--buyt)}.dn{color:var(--sellt)}.det td{white-space:normal;padding:12px 8px 16px}.det svg{width:100%;height:auto;display:block}.tip{min-height:1.5em;color:var(--ink2);font-size:.84rem}
+.note{color:var(--ink2);font-size:.82rem;max-width:85ch}.sq{display:inline-block;width:10px;height:10px;margin:0 4px 0 10px}
+.thin .b span{padding:0 3px}.thin .b .f{padding:0}.thin .b{font-size:.66rem}
+@media(max-width:820px){.top{grid-template-columns:1fr}.h1{display:none}}@media(max-width:560px){.h2{display:none}td,th{padding-left:3px;padding-right:3px}}
+</style></head><body>
+<h1>Buy / Sell Pressure</h1><p class="sub" id="sub"></p>
+<div class="bar"><div class="seg" id="tf"><button>1H</button><button>4H</button><button>Today</button></div><div class="seg" id="gr"></div>
+<select id="so" aria-label="Sort by"><option value="x">Most unusual first</option><option value="b">Most buying first</option><option value="s">Most selling first</option><option value="g">Market order</option></select>
+<button class="r seg" id="th" style="border:0;padding:7px 12px;font-size:.82rem;font-weight:600"></button></div>
+<div class="top"><section class="card"><h2>Currencies <small>net buying across 7 pairs; click to filter</small></h2><div id="cu"></div></section>
+<section class="card"><h2>Worth a look <small id="wl"></small></h2><dl class="st" id="st"></dl></section></div>
+<section class="card"><table><thead><tr><th style="width:74px">Symbol</th><th class="n h2" style="width:86px">Price</th><th class="n" style="width:68px">Move</th><th>Buy / sell<span class="sq B"></span>buy<span class="sq S"></span>sell</th><th class="h1" style="width:130px">Vs normal</th><th class="h1" style="width:140px">Retail long / short</th><th class="h2" style="width:200px">Flags</th></tr></thead><tbody id="tb"></tbody></table><p class="note" id="sh" style="margin:10px 0 0"></p></section>
+<p class="note" id="no"></p>
+<script>
+const X=/*DATA*/null,R=X.rows,$=i=>document.getElementById(i),TF=['1H','4H','Today'];
+let I=0,G='All',C=null,O=null;const KEY='buy-sell-pressure-1';let P={};try{P=JSON.parse(localStorage[KEY]||'{}')}catch{}
+if(TF[P.I])I=P.I;if(['All','Majors','Crosses','Indices','Metals'].includes(P.G))G=P.G;if(X.cur[P.C])C=P.C;if(R.some(r=>r.n==P.O))O=P.O;if(['x','b','s','g'].includes(P.so))$('so').value=P.so;
+const save=()=>{try{localStorage[KEY]=JSON.stringify({I,G,C,O,so:$('so').value,th:document.documentElement.dataset.theme})}catch{}};
+const bk=(t,o)=>new Date(t*1e3).toLocaleString('en-GB',{timeZone:'Asia/Bangkok',...o}),hm={hour:'2-digit',minute:'2-digit'},dh={weekday:'short',day:'numeric',month:'short',...hm};
+const pf=(r,v)=>v.toLocaleString('en-US',{minimumFractionDigits:r.dp,maximumFractionDigits:r.dp}),mv=v=>(v>0?'+':'')+v.toFixed(2)+'%',net=q=>q.b-q.s;
+const lb=v=>v<20?"":v+"%",bar=(a,b)=>`<div class="b"><span class="B" style="width:${a}%">${lb(a)}</span><span class="f"></span><span class="S" style="width:${b}%">${lb(b)}</span></div>`;
+const un=q=>q.pc==null?0:q.pc>=95?1:q.pc<=5?-1:0,ro=(r,q)=>r.r!=null&&(r.r>=70&&net(q)<=-5||r.r<=30&&net(q)>=5);
+function chart(r){const h=r.h.slice(-72),W=1000,L=64,w=(W-L-6)/h.length,p=h.map(a=>a[1]),lo=Math.min(...p),hi=Math.max(...p),y=v=>12+(hi-v)/(hi-lo||1)*120,mx=Math.max(20,...h.map(a=>Math.abs(a[2]-a[3]))),z=205,x=i=>L+i*w+w/2;
+let s=`<svg viewBox="0 0 ${W} 275" role="img" aria-label="${r.n} hourly price and buy minus sell for the last ${h.length} open hours" font-size="12" fill="var(--ink2)">`;
+[hi,(hi+lo)/2,lo].forEach(v=>s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${pf(r,v)}</text>`);
+s+=`<line x1="${L}" x2="${W}" y1="${z}" y2="${z}" stroke="var(--axis)"/><text x="${L-6}" y="${z-24}" text-anchor="end">Buying</text><text x="${L-6}" y="${z+32}" text-anchor="end">Selling</text>`;
+h.forEach((a,i)=>{const n=a[2]-a[3],H=Math.abs(n)/mx*46;s+=`<rect x="${x(i)-w/2+1}" width="${w-2}" y="${n>0?z-H:z}" height="${H}" fill="var(--${n>0?'buy':'sell'})"/>`;if(i%12==0)s+=`<text x="${x(i)}" y="270" text-anchor="${i?'middle':'start'}">${bk(a[0],{weekday:'short',...hm})}</text>`});
+s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" points="${h.map((a,i)=>x(i)+','+y(a[1])).join(' ')}"/>`;
+h.forEach((a,i)=>s+=`<rect class="hv" data-i="${i}" x="${x(i)-w/2}" y="0" width="${w}" height="255" fill="transparent"/>`);return s+'</svg>'}
+function draw(){
+document.querySelectorAll('#tf button').forEach((b,i)=>b.setAttribute('aria-pressed',i==I));document.querySelectorAll('#gr button').forEach(b=>b.setAttribute('aria-pressed',b.textContent==G));
+const m=Math.max(10,...Object.values(X.cur).map(v=>Math.abs(v[I])));
+$('cu').innerHTML=Object.entries(X.cur).sort((a,b)=>b[1][I]-a[1][I]).map(([k,v])=>`<button class="c" data-c="${k}" aria-pressed="${C==k}"><b>${k}</b><span class="ax"><i class="${v[I]>=0?'B':'S'}" style="${v[I]>=0?'left':'right'}:50%;width:${Math.abs(v[I])/m*50}%"></i></span><span>${v[I]>0?'+':''}${v[I]}</span></button>`).join('');
+save();const Q=R.map((r,i)=>({r,i,q:r.tf[I]})).filter(a=>a.q),ls=f=>Q.filter(f).map(a=>`<button data-s="${a.r.n}">${a.r.n}</button>`).join('')||'None';
+$('wl').textContent=TF[I]==='Today'?'today so far':'last '+(I?'4 hours':'hour');
+$('st').innerHTML=`<dt>Unusual buying</dt><dd>${ls(a=>un(a.q)>0)}</dd><dt>Unusual selling</dt><dd>${ls(a=>un(a.q)<0)}</dd><dt>Against price</dt><dd>${ls(a=>a.q.ag)}</dd><dt>Against retail</dt><dd>${ls(a=>ro(a.r,a.q))}</dd>`;
+let L=Q.filter(a=>(G=='All'||a.r.g==G)&&(!C||(a.r.g=='Majors'||a.r.g=='Crosses')&&a.r.n.includes(C)));const k=$('so').value,e=a=>a.q.pc==null?-1:Math.abs(a.q.pc-50);
+L.sort((a,b)=>k=='x'?e(b)-e(a):k=='b'?net(b.q)-net(a.q):k=='s'?net(a.q)-net(b.q):a.i-b.i);
+$('tb').innerHTML=L.map(({r,q})=>{const u=un(q);return `<tr class="m ${O==r.n?'o':''}" data-s="${r.n}"><td><button class="sy" aria-expanded="${O==r.n}">${r.n}</button></td><td class="n h2">${pf(r,r.p)}</td><td class="n ${q.mv>0?'up':q.mv<0?'dn':''}">${mv(q.mv)}</td><td>${bar(q.b,q.s)}</td><td class="h1">${q.pc==null?'':`<div class="k" title="More buying than ${Math.round(q.pc)}% of past readings"><i style="left:${4+q.pc*.92}%;width:${u?12:8}px;height:${u?12:8}px;background:var(--${u>0?'buy':u<0?'sell':'flat'})"></i></div>`}</td><td class="h1 thin">${r.r==null?'<span class="note">No data</span>':`<div title="${r.r}% long, ${100-r.r}% short">${bar(r.r,100-r.r)}</div>`}</td><td class="h2">${u?`<span class="t ${u>0?'ub':'us'}">Unusual ${u>0?'buying':'selling'}</span>`:''}${q.ag?'<span class="t">Against price</span>':''}</td></tr>`+(O==r.n?`<tr class="det"><td colspan="7"><b>${r.n}</b>: price and buy minus sell, each hour<div class="tip">Point at an hour for its numbers.</div>${chart(r)}</td></tr>`:'')}).join('');
+const shut=R.filter(r=>!r.tf[I]).map(r=>r.n);$('sh').textContent=shut.length?'No reading for this timeframe (market closed or too few prices): '+shut.join(', ')+'.':''}
+document.addEventListener('click',ev=>{const c=ev.target.closest('[data-c]'),s=ev.target.closest('[data-s]');
+if(c){C=C==c.dataset.c?null:c.dataset.c;G='All';draw()}else if(s){const n=s.dataset.s,fromList=s.tagName=='BUTTON';O=O==n&&!fromList?null:n;if(fromList){G='All';C=null}draw();if(fromList)document.querySelector(`tr[data-s="${n}"]`).scrollIntoView({block:'center'});else document.querySelector(`tr[data-s="${n}"] .sy`).focus({preventScroll:true})}});
+document.addEventListener('mouseover',ev=>{if(!ev.target.matches('.hv'))return;const r=R.find(r=>r.n==O),a=r.h.slice(-72)[+ev.target.dataset.i];document.querySelector('.tip').textContent=`${bk(a[0]-3600,dh)} to ${bk(a[0],hm)}: price ${pf(r,a[1])}, buy ${a[2]}%, sell ${a[3]}%`});
+$('gr').innerHTML=['All','Majors','Crosses','Indices','Metals'].map(g=>`<button>${g}</button>`).join('');
+$('gr').onclick=e=>{if(e.target.matches('button')){G=e.target.textContent;C=null;draw()}};document.querySelectorAll('#tf button').forEach((b,i)=>b.onclick=()=>{I=i;draw()});$('so').onchange=draw;
+const th=t=>{document.documentElement.dataset.theme=t;$('th').textContent=t=='dark'?'Light':'Dark'};$('th').onclick=()=>{th(document.documentElement.dataset.theme=='dark'?'light':'dark');save()};th(P.th=='light'?'light':'dark');
+const old=Math.floor((Date.now()/1e3-X.now)/3600);
+$('sub').innerHTML=`Last full hour ended ${bk(X.now,{...dh,year:'numeric'})} Bangkok. Updates every hour. Today starts ${bk(X.day,hm)}.`+(old>=3?` <b>This is ${old} hours old: the market is closed or the update is late.</b>`:'');
+setInterval(async()=>{try{const r=await fetch('stamp.txt?v='+Date.now(),{cache:'no-store'});if(r.ok&&+(await r.text())>X.now){save();location.replace('?v='+Date.now()+location.hash)}}catch{}},3e5);
+$('no').innerHTML=`<b>How to read it.</b> Buy and sell are estimates: OANDA 1-minute tick volume counted as buy when price rose and sell when it fell. Grey is minutes with no change. "Vs normal" compares each symbol with its own last ${X.days} days; the dot is far left for unusually heavy selling, far right for unusually heavy buying, and flagged in the outer 5% on either side. "Against price" means pressure and price went opposite ways. "Against retail" means at least 70% of MyFxBook volume (${X.retail?bk(Date.parse(X.retail)/1e3,dh):'no data'}) is on the other side. In a 9-day check in December 2026, unusual readings did not predict the next hour, so treat the flags as things to look at, not signals.`;
+draw();
+</script></body></html>

@@ -1,0 +1,95 @@
+# Buy / Sell Pressure, rebuilt every hour from OANDA 1-minute bars (TradingView's public chart feed).
+# Publishes https://pridil.github.io/fx-buy-sell-pressure/ when a new full hour has completed.
+# Usual trigger: an outside workflow_dispatch call at :09. The cron is only a fallback (GitHub runs it late).
+# history/ is committed once a day; hours in between are refilled from the feed, which goes back ~9 days.
+name: Buy Sell Pressure hourly
+on:
+  schedule:
+    - cron: "19 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish even if there is no new hour"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: buy-sell-pages
+  cancel-in-progress: false
+env:
+  PAGES_URL: https://pridil.github.io/fx-buy-sell-pressure/
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      publish: ${{ steps.guard.outputs.publish }}
+      stamp: ${{ steps.guard.outputs.stamp }}
+    steps:
+      - name: Market open?
+        id: market
+        run: |
+          read dow hm < <(TZ=America/New_York date '+%u %H%M')
+          open=true
+          if [ $dow -eq 6 ] || { [ $dow -eq 5 ] && [ $hm -ge 1800 ]; } || { [ $dow -eq 7 ] && [ $hm -lt 1800 ]; }; then open=false; fi
+          [ "${{ inputs.force }}" = "true" ] && open=true
+          echo "open=$open" >> "$GITHUB_OUTPUT"; echo "open=$open (NY dow=$dow $hm)"
+      - uses: actions/checkout@v4
+        if: steps.market.outputs.open == 'true'
+        with: { ref: main, fetch-depth: 50 }
+      - uses: actions/setup-node@v4
+        if: steps.market.outputs.open == 'true'
+        with: { node-version: "24" }
+      - uses: actions/setup-python@v5
+        if: steps.market.outputs.open == 'true'
+        with: { python-version: "3.13" }
+      - name: Build (one retry)
+        if: steps.market.outputs.open == 'true'
+        run: python build.py || { echo "build failed, retrying in 60 s"; sleep 60; python build.py; }
+      - name: Save history (first run of each UTC day)
+        if: steps.market.outputs.open == 'true'
+        run: |
+          if [ "$(TZ=UTC git log -1 --date=format-local:%Y-%m-%d --format=%cd -- history)" = "$(date -u +%F)" ]; then echo "already saved today"; exit 0; fi
+          git add history
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Save history $(date -u +%F)"
+          git push || { git pull --rebase && git push; }
+      - name: New hour?
+        id: guard
+        if: steps.market.outputs.open == 'true'
+        run: |
+          stamp=$(cat stamp.txt); live=$(curl -sf "${PAGES_URL}stamp.txt?v=$RANDOM$RANDOM" || true)
+          echo "built $stamp, live $live"; echo "stamp=$stamp" >> "$GITHUB_OUTPUT"
+          if [ "$stamp" = "$live" ] && [ "${{ inputs.force }}" != "true" ]; then echo "publish=false" >> "$GITHUB_OUTPUT"
+          else echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Privacy scan and assemble
+        if: steps.guard.outputs.publish == 'true'
+        run: |
+          python tools/privacy_scan.py index.html
+          mkdir -p site && cp index.html stamp.txt site/ && touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.guard.outputs.publish == 'true'
+        with: { path: site }
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: Confirm the live page shows this hour
+        run: |
+          want="${{ needs.build.outputs.stamp }}"
+          for i in $(seq 1 30); do
+            [ "$(curl -sf "${PAGES_URL}stamp.txt?v=$RANDOM$RANDOM")" = "$want" ] && { echo "live page is at $want"; exit 0; }
+            sleep 20
+          done
+          echo "::error::live page did not reach $want within 10 minutes"; exit 1
